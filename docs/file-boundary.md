@@ -33,5 +33,4 @@ Either:
 - `data/samples/*.json`
 - `tests/fixtures/<pipeline>/*.json`
 - `tests/fixtures/.skip-required-fields` (optional opt-out marker)
-- `.release-please-manifest.json`, `release-please-config.json`
 - `README.md`, `LICENSE`

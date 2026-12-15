@@ -11,8 +11,9 @@
 # references). Everything else falls through to zizmor's implicit
 # `hash-pin` default.
 #
-# Shared reusable workflows now live in `JacobPEvans/.github` and
-# `JacobPEvans/.github-ai`; consumers use their floating `@v1` tags.
+# Shared reusable workflows live in `JacobPEvans/.github`,
+# `JacobPEvans/.github-ai`, and `jpe-cribl/.github`; consumers use floating
+# major-version tags.
 rules:
   # `secrets: inherit` from thin callers into first-party (dryvist/*)
   # reusable workflows is the org's standard delegation pattern: the callee
@@ -51,6 +52,8 @@ rules:
         # central workflow consumers use the floating `@v1` tag.
         JacobPEvans/*: ref-pin
         JacobPEvans-personal/*: ref-pin
+        # jpe-cribl is a first-party workflow home; consumers use floating @v0 tags.
+        jpe-cribl/*: ref-pin
         # google/* (osv-scanner-action) — same trusted-publisher family as googleapis/*.
         google/*: ref-pin
         googleapis/*: ref-pin
