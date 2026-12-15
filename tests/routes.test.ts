@@ -19,7 +19,7 @@ import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse as yamlParse } from "yaml";
 import { PACK_ROOT, type Route } from "./cribl-client.js";
-import { parseSimpleFilter } from "./parse-filter.js";
+import { parseRouteFilter } from "./parse-filter.js";
 import { getInstalledPackId, makeClient } from "./test-helpers.js";
 
 const ROUTE_YML = path.join(PACK_ROOT, "default", "pipelines", "route.yml");
@@ -57,7 +57,13 @@ describe("route structure", () => {
 
     it("pipeline files exist for each route", () => {
       const config = loadRoutes();
-      for (const route of config.routes ?? []) {
+      const routes = config.routes ?? [];
+      for (const [index, route] of routes.entries()) {
+        if (
+          parseRouteFilter(route, index, routes.length).kind === "catch-all"
+        ) {
+          continue;
+        }
         const conf = path.join(PIPELINES_DIR, route.pipeline, "conf.yml");
         expect(
           existsSync(conf),
@@ -66,15 +72,59 @@ describe("route structure", () => {
       }
     });
 
-    it("routes use __group output (pack convention)", () => {
+    it("non-default routes use __group output (pack convention)", () => {
       const config = loadRoutes();
       const bad = (config.routes ?? [])
-        .filter((r) => r.output !== "__group")
+        .filter((r) => r.id !== "default" && r.output !== "__group")
         .map((r) => r.id);
       expect(
         bad.length,
-        `Routes not using output: __group: ${JSON.stringify(bad)}. Per pack convention, routes should target __group so source renames don't break routing.`,
+        `Non-default routes not using output: __group: ${JSON.stringify(bad)}. Per pack convention, routes should target __group so source renames don't break routing.`,
       ).toBe(0);
+    });
+
+    it("non-default routes target group context (pack convention)", () => {
+      const config = loadRoutes();
+      const bad = (config.routes ?? [])
+        .filter((r) => r.id !== "default" && r.targetContext !== "group")
+        .map((r) => r.id);
+      expect(
+        bad.length,
+        `Non-default routes not using targetContext: group: ${JSON.stringify(bad)}.`,
+      ).toBe(0);
+    });
+
+    it("default route is final and uses a passthru or devnull pipeline", () => {
+      const routes = loadRoutes().routes ?? [];
+      const defaultRoutes = routes
+        .map((route, index) => ({ route, index }))
+        .filter(({ route }) => route.id === "default");
+      expect(
+        defaultRoutes,
+        "There must be exactly one default route",
+      ).toHaveLength(1);
+      const defaultRoute = defaultRoutes[0];
+      if (defaultRoute === undefined) return;
+
+      expect(
+        defaultRoute.route.filter,
+        'Default route must use filter: "true"',
+      ).toBe("true");
+      expect(defaultRoute.index, "Default route must be the last route").toBe(
+        routes.length - 1,
+      );
+      expect(
+        ["passthru", "devnull"],
+        "Default route pipeline must be 'passthru' or 'devnull'",
+      ).toContain(defaultRoute.route.pipeline);
+      expect(
+        defaultRoute.route.final,
+        "Default route must set final: true",
+      ).toBe(true);
+      expect(
+        defaultRoute.route.disabled,
+        "Default route must not be disabled",
+      ).not.toBe(true);
     });
 
     it("route filters are not statically falsy", () => {
@@ -105,9 +155,10 @@ describe("route structure", () => {
 
 describe("route flow (dynamic)", () => {
   const config = existsSync(ROUTE_YML) ? loadRoutes() : { routes: [] };
-  const routesForFlow = (config.routes ?? []).filter(
-    (r) => r.disabled !== true,
-  );
+  const allRoutes = config.routes ?? [];
+  const routesForFlow = allRoutes
+    .map((route, index) => ({ route, index }))
+    .filter(({ route }) => route.disabled !== true);
 
   if (routesForFlow.length === 0) {
     it.skip("no routes declared in default/pipelines/route.yml", () =>
@@ -115,9 +166,18 @@ describe("route flow (dynamic)", () => {
     return;
   }
 
-  for (const route of routesForFlow) {
+  for (const { route, index } of routesForFlow) {
     const routeId = route.id ?? "<anonymous>";
-    const parsed = parseSimpleFilter(route.filter);
+    const parsed = parseRouteFilter(route, index, allRoutes.length);
+
+    if (parsed.kind === "catch-all") {
+      it(`${routeId} is the final catch-all route`, () => {
+        expect(index).toBe(allRoutes.length - 1);
+        expect(["passthru", "devnull"]).toContain(route.pipeline);
+        expect(route.final).toBe(true);
+      });
+      continue;
+    }
 
     if (parsed.kind === "unsupported") {
       // Loud failure (not silent skip) — the harness can't auto-resolve this

@@ -16,7 +16,7 @@ import * as path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { create as tarCreate } from "tar";
 import { parse as yamlParse } from "yaml";
-import { parseSimpleFilter } from "./parse-filter.js";
+import { parseRouteFilter } from "./parse-filter.js";
 
 // PACK_ROOT is the directory containing default/, data/, package.json — i.e.
 // one level up from this tests/ folder.
@@ -40,6 +40,8 @@ export interface Route {
   pipeline: string;
   filter?: string;
   output?: string;
+  targetContext?: string;
+  final?: boolean;
   disabled?: boolean;
   [key: string]: unknown;
 }
@@ -48,6 +50,31 @@ export interface RouteFlowResult {
   route: Route;
   pipeline: string;
   events: CriblEvent[];
+}
+
+/**
+ * Find the first enabled route matching any event, using the local filter
+ * matcher. A canonical final default route matches every event.
+ */
+export function matchRoute(routes: Route[], events: CriblEvent[]): Route {
+  const skippedFilters: string[] = [];
+  for (const [index, route] of routes.entries()) {
+    if (route.disabled === true) continue;
+    const parsed = parseRouteFilter(route, index, routes.length);
+    if (parsed.kind === "unsupported") {
+      skippedFilters.push(parsed.expression);
+      continue;
+    }
+    if (parsed.kind === "catch-all") return route;
+    const matches = events.some(
+      (event) => event[parsed.field] === parsed.value,
+    );
+    if (matches) return route;
+  }
+
+  throw new Error(
+    `No matching route for given events. Filters skipped (unparseable by local matcher): ${JSON.stringify(skippedFilters)}`,
+  );
 }
 
 export type PackType = "edge" | "stream";
@@ -381,9 +408,9 @@ export class CriblClient {
    *
    * Cribl's `/preview` API has no `mode: "route"` — this is the local
    * fallback. Loads `PACK_ROOT/default/pipelines/route.yml`, evaluates each
-   * non-disabled route's filter via `parseSimpleFilter` (canonical
-   * `<field>=='<value>'` matcher), and on the first match calls
-   * `runPipeline` for that route's pipeline.
+   * non-disabled route's filter via `parseRouteFilter` (canonical
+   * `<field>=='<value>'` matcher, plus a final `default` catch-all), and on
+   * the first match calls `runPipeline` for that route's pipeline.
    *
    * Throws if no route matches (lists any filters skipped because the local
    * matcher doesn't support them, so the caller can decide whether to skip
@@ -399,29 +426,9 @@ export class CriblClient {
       routes?: Route[];
     };
 
-    const skippedFilters: string[] = [];
-    for (const route of config.routes ?? []) {
-      if (route.disabled === true) continue;
-      const parsed = parseSimpleFilter(route.filter);
-      if (parsed.kind === "unsupported") {
-        skippedFilters.push(parsed.expression);
-        continue;
-      }
-      const { field, value: expectedValue } = parsed;
-      const matches = events.some((event) => event[field] === expectedValue);
-      if (matches) {
-        const output = await this.runPipeline(
-          route.pipeline,
-          sampleId,
-          options,
-        );
-        return { route, pipeline: route.pipeline, events: output };
-      }
-    }
-
-    throw new Error(
-      `No matching route for given events. Filters skipped (unparseable by local matcher): ${JSON.stringify(skippedFilters)}`,
-    );
+    const route = matchRoute(config.routes ?? [], events);
+    const output = await this.runPipeline(route.pipeline, sampleId, options);
+    return { route, pipeline: route.pipeline, events: output };
   }
 
   /**
@@ -512,10 +519,22 @@ export function detectPackType(): PackType {
     name?: string;
   };
   const name = pkg.name ?? "";
-  if (name.startsWith("cc-edge-")) return "edge";
-  if (name.startsWith("cc-stream-")) return "stream";
+  return detectPackTypeFromName(name);
+}
+
+/**
+ * Infer pack type from a lowercase, hyphenated pack ID with a one-segment org
+ * prefix: `<org>-edge-<name>` or `<org>-stream-<name>` (e.g. `cc` or
+ * `visicore`).
+ */
+export function detectPackTypeFromName(name: string): PackType {
+  const match = name.match(
+    /^[a-z0-9]+-(edge|stream)-[a-z0-9]+(?:-[a-z0-9]+)*$/,
+  );
+  if (match?.[1] === "edge") return "edge";
+  if (match?.[1] === "stream") return "stream";
   throw new Error(
-    `Cannot detect pack_type from package.json name '${name}'; expected 'cc-edge-<source>-io' or 'cc-stream-<source>-io' prefix.`,
+    `Cannot detect pack_type from package.json name '${name}'; expected '<org>-edge-<name>' or '<org>-stream-<name>', where <org> is one segment (e.g. 'cc' or 'visicore').`,
   );
 }
 
