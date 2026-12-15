@@ -14,6 +14,8 @@ export type ParsedFilter =
   | { kind: "simple"; field: string; value: string }
   | { kind: "unsupported"; expression: string };
 
+export type ParsedRouteFilter = ParsedFilter | { kind: "catch-all" };
+
 /**
  * Classify a Cribl route filter expression.
  *
@@ -33,4 +35,25 @@ export function parseSimpleFilter(
     return { kind: "unsupported", expression };
   }
   return { kind: "simple", field: match[1], value: match[3] };
+}
+
+/**
+ * Classify a route filter, allowing the canonical final default route to skip
+ * synthetic-event matching. Every other unsupported expression stays explicit.
+ */
+export function parseRouteFilter(
+  route: { id?: string; filter?: string | null },
+  routeIndex: number,
+  routeCount: number,
+): ParsedRouteFilter {
+  const parsed = parseSimpleFilter(route.filter);
+  if (parsed.kind === "simple") return parsed;
+  if (
+    route.id === "default" &&
+    route.filter === "true" &&
+    routeIndex === routeCount - 1
+  ) {
+    return { kind: "catch-all" };
+  }
+  return parsed;
 }

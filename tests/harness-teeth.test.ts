@@ -18,8 +18,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { CriblClient, type CriblEvent } from "./cribl-client.js";
-import { parseSimpleFilter } from "./parse-filter.js";
+import {
+  CriblClient,
+  type CriblEvent,
+  detectPackTypeFromName,
+  matchRoute,
+} from "./cribl-client.js";
+import { parseRouteFilter, parseSimpleFilter } from "./parse-filter.js";
 import { assertPartialMatch } from "./test-helpers.js";
 
 describe("assertPartialMatch (teeth)", () => {
@@ -150,5 +155,60 @@ describe("parseSimpleFilter (teeth)", () => {
   it("classifies null/undefined input as unsupported with empty expression", () => {
     expect(parseSimpleFilter(null).kind).toBe("unsupported");
     expect(parseSimpleFilter(undefined).kind).toBe("unsupported");
+  });
+});
+
+describe("parseRouteFilter (teeth)", () => {
+  it("rejects true filters on routes not named default", () => {
+    expect(parseRouteFilter({ id: "logs", filter: "true" }, 0, 1).kind).toBe(
+      "unsupported",
+    );
+  });
+
+  it("rejects a default true filter before the last route", () => {
+    expect(parseRouteFilter({ id: "default", filter: "true" }, 0, 2).kind).toBe(
+      "unsupported",
+    );
+  });
+
+  it("accepts true only on the last default route", () => {
+    expect(parseRouteFilter({ id: "default", filter: "true" }, 1, 2).kind).toBe(
+      "catch-all",
+    );
+  });
+});
+
+describe("matchRoute (teeth)", () => {
+  it("selects a final default route for unmatched events only when present", () => {
+    const routes = [
+      { id: "logs", pipeline: "logs", filter: "datatype=='a'" },
+      { id: "default", pipeline: "passthru", filter: "true" },
+    ];
+    const event: CriblEvent = { datatype: "zzz" };
+
+    expect(matchRoute(routes, [event]).id).toBe("default");
+    expect(() => matchRoute(routes.slice(0, 1), [event])).toThrow(
+      /No matching route/,
+    );
+  });
+});
+
+describe("detectPackTypeFromName (teeth)", () => {
+  it("detects an org-prefixed Edge pack ID", () => {
+    expect(detectPackTypeFromName("acme-edge-foo-io")).toBe("edge");
+  });
+
+  it("detects Edge when the name contains a later stream segment", () => {
+    expect(detectPackTypeFromName("cc-edge-stream-io")).toBe("edge");
+  });
+
+  it("detects Stream when the name contains a later edge segment", () => {
+    expect(detectPackTypeFromName("visicore-stream-edge-io")).toBe("stream");
+  });
+
+  it("rejects a name without an Edge or Stream segment", () => {
+    expect(() => detectPackTypeFromName("foo-io")).toThrow(
+      /Cannot detect pack_type/,
+    );
   });
 });
