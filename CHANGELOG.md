@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/jpe-cribl/cc-edge-pack-template/compare/v1.1.1...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* **tests:** accept org-prefixed pack IDs and a final default route ([#199](https://github.com/jpe-cribl/cc-edge-pack-template/issues/199)) ([95a93bb](https://github.com/jpe-cribl/cc-edge-pack-template/commit/95a93bb9771f1653fc174ba1290fa03408ee05a2))
+
 ## [1.1.1](https://github.com/dryvist/cc-edge-pack-template/compare/v1.1.0...v1.1.1) (2026-10-24)
 
 
