@@ -26,3 +26,5 @@ scaffold from here via `gh repo create --template`.
 
 - Don't modify generic files in pack repos — open a PR here. See `docs/file-boundary.md`.
 - Don't tag versions by hand; package version bumps on `main` create tags. See `docs/release-process.md`.
+- Follow the `cribl` skill from the `visicore-cribl@vct-cribl` plugin.
+  The template enables this plugin in `.claude/settings.json`.
