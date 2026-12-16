@@ -16,7 +16,7 @@ scaffold from here via `gh repo create --template`.
 | Layer | Source of truth |
 | --- | --- |
 | Org policy | [CLAUDE.md](https://github.com/JacobPEvans/.github/blob/main/CLAUDE.md) |
-| Generic vs pack-specific file boundary | [`docs/file-boundary.md`](docs/file-boundary.md) |
+| Pack inheritance boundary | [`docs/file-boundary.md`](docs/file-boundary.md) |
 | How the test harness works | [`docs/test-harness.md`](docs/test-harness.md) |
 | Local development setup | [`docs/development.md`](docs/development.md) |
 | Release process | [`docs/release-process.md`](docs/release-process.md) |
@@ -26,4 +26,3 @@ scaffold from here via `gh repo create --template`.
 
 - Don't modify generic files in pack repos — open a PR here. See `docs/file-boundary.md`.
 - Don't tag versions by hand; package version bumps on `main` create tags. See `docs/release-process.md`.
-- Don't write inline scripts in workflows — extract to `scripts/*.sh` or use a community action.

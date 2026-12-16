@@ -1,5 +1,11 @@
 # Generic vs pack-specific files
 
+A pack repository holds only pack content, `tests/fixtures/**`, and thin caller
+workflows. CI, the test harness, and the release flow come from reusable
+workflows in [jpe-cribl/.github](https://github.com/jpe-cribl/.github) on the
+floating `v0` tag. Use native commands and maintained actions; do not add
+scripts.
+
 Keep template-managed tooling and workflows consistent across packs. Propose generic changes in this template so they can be adopted by consumer packs.
 
 ## Generic — do not modify in pack repos
