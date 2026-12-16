@@ -5,6 +5,13 @@ set -euo pipefail
 : "${RELEASE_TAG:?RELEASE_TAG must contain the release tag}"
 : "${GITHUB_OUTPUT:?GITHUB_OUTPUT must be set by the GitHub Actions runner}"
 
+VERSION=$(node -p "require('./package.json').version")
+TAG_PATTERN='^v[0-9]+\.[0-9]+\.[0-9]+(-(RC|TC)[0-9]+)?$'
+if [[ ! "$RELEASE_TAG" =~ $TAG_PATTERN || "$RELEASE_TAG" != "v$VERSION" ]]; then
+  printf '::error::Release tag %s does not match package.json version %s.\n' "$RELEASE_TAG" "$VERSION"
+  exit 1
+fi
+
 PUBLISHED=false
 
 if RELEASE_IS_DRAFT=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft 2>/dev/null); then

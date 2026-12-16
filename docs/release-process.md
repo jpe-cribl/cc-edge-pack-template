@@ -14,8 +14,10 @@ tag-release workflow compares it with the version before the push. It creates
 and pushes the `v<version>` tag, then starts the Release workflow with the
 previous version tag for the release notes.
 
-The Release workflow has four jobs. Publishing and moving `latest` are separate
-jobs, and only `latest` updates are serialized:
+Every Release run validates that its tag matches the `package.json` version at
+the checked-out commit, including directly pushed tags. Publish updates the
+release and then moves `latest` to the newest published stable release, retrying
+if another run moves it concurrently:
 
 1. **Draft** — creates a draft release with generated notes since the previous
    tag. An existing draft is reused. If the release is already published, pack
@@ -24,8 +26,7 @@ jobs, and only `latest` updates are serialized:
    `jpe-cribl/.github/.github/workflows/cribl-pack-release.yml@v0`, which
    builds the `.crbl` with the shared `build-crbl.sh` script and attaches it
    to the draft release.
-3. **Publish** — publishes the draft release.
-4. **Latest** — points the rolling `latest` tag at the newest published stable
-   release.
+3. **Publish** — publishes the draft release and points the rolling `latest` tag
+   at the newest published stable release.
 
 Cribl can use `latest` for **Import from Git**. Never create tags by hand.

@@ -57,33 +57,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Publish release
+      - name: Publish release and update latest
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
           ALREADY_PUBLISHED: ${{ needs.draft.outputs.published }}
         run: bash scripts/publish-release.sh
-
-  latest:
-    needs: [publish]
-    if: always() && needs.publish.result == 'success'
-    # A cancelled pending run is harmless because this script always points `latest` at the newest published stable release.
-    concurrency:
-      group: release-latest-${{ github.repository }}
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Move latest tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: bash scripts/move-latest-tag.sh

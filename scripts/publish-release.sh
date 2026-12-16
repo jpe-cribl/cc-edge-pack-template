@@ -10,3 +10,5 @@ else
   gh release edit "$RELEASE_TAG" --draft=false
   printf 'Published release %s.\n' "$RELEASE_TAG"
 fi
+
+bash "$(dirname "$0")/move-latest-tag.sh"
