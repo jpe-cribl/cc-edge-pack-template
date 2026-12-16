@@ -21,6 +21,7 @@ jobs:
     with:
       # CHANGE per pack: 'edge' for Cribl Edge packs, 'stream' for Cribl Stream packs.
       pack_type: edge
+      cribl_versions: '[{"version":"4.20.4","required":true}]'
 
   pack-tests:
     # Always reports on every PR, so rulesets can require it.
