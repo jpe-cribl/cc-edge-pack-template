@@ -1,36 +1,23 @@
 # Generic vs pack-specific files
 
-The single most important rule for working in any pack scaffolded from this
-template: **distinguish generic files from pack-specific files.**
+Keep template-managed tooling and workflows consistent across packs. Propose generic changes in this template so they can be adopted by consumer packs.
 
-## Generic — DO NOT modify in pack repos
+## Generic — do not modify in pack repos
 
-Edit only here in the template; updates propagate when packs sync.
+- `biome.jsonc`, `.editorconfig`, and `.yamllint.yml`
+- `Makefile` and `docker-compose.yml`
+- `.github/workflows/test.yml` (caller; only `pack_type:` changes per pack)
+- `.github/workflows/release.yml` (thin caller for the shared release flow)
 
-- `tests/cribl-client.ts`, `tests/parse-filter.ts`, `tests/global-setup.ts`,
-  `tests/test-helpers.ts`, `tests/routes.test.ts`, `tests/pipelines.test.ts`
-- `tests/package.json`, `tests/tsconfig.json`, `tests/vitest.config.ts`,
-  `tests/pnpm-lock.yaml`
-- Shared CI scripts live in `jpe-cribl/.github/scripts/` and run from the
-  shared workflows; CI checks them out under `.gh-shared/`.
-- `biome.jsonc`, `.editorconfig`, `lefthook.yml`, `.yamllint.yml`
-- `Makefile`, `docker-compose.yml`
-- `.github/workflows/test.yml` (caller — only `pack_type:` value changes per pack)
-- `.github/workflows/release.yml`
+If you need to change one of these files in a pack repository, make the change in this template first or express pack-specific behavior as fixture data.
 
-If you find yourself wanting to modify any of the above in a pack repo, **stop**.
-Either:
+## Pack-specific — free to modify per pack
 
-1. The change belongs in this template (open a PR here, then propagate to packs), or
-2. The change should be expressed as fixture data (`tests/fixtures/<pipeline>/`).
-
-## Pack-specific — free to modify per-pack
-
-- `package.json` (name, version, displayName, tags, description)
+- `package.json` metadata and version
 - `default/pack.yml`, `default/inputs.yml`, `default/samples.yml`
 - `default/pipelines/route.yml`
 - `default/pipelines/<name>/conf.yml` (Eval, Drop, etc.)
 - `data/samples/*.json`
 - `tests/fixtures/<pipeline>/*.json`
 - `tests/fixtures/.skip-required-fields` (optional opt-out marker)
-- `README.md`, `LICENSE`
+- `README.md` and `LICENSE`

@@ -1,29 +1,25 @@
 # `.github/` — workflow callers for Cribl packs
 
-The workflows in this directory are event callers. The pack test and release
-jobs call reusable workflows from `jpe-cribl/.github` at a pinned commit, which
-provide the CI behavior and the shared scripts.
-
-## Installation
-
-These caller workflows are copied when a pack is scaffolded from the template
-(`gh repo create --template`). The reusable workflows resolve at runtime from
-`jpe-cribl/.github`; shared CI scripts are checked out under `.gh-shared/` in CI.
+This directory contains thin event callers. Pack validation and tests use the
+reusable `cribl-pack-test.yml` workflow in
+[jpe-cribl/.github](https://github.com/jpe-cribl/.github); releases use its
+`cribl-pack-tag.yml` workflow. Local testing obtains the shared harness under
+`.gh-shared/`.
 
 ## Usage
 
-- A PR touching `default/`, `data/samples/`, `tests/`, `scripts/`, or
-  `package.json` runs `test.yml`.
-- A version tag runs the `pack-release` job in `release.yml` and publishes the
-  `.crbl` artifact.
-- Version-bump automation is `_release.yml` from `JacobPEvans/.github`.
+- `test.yml` runs on pull requests and pushes to `main`. It calls the shared pack-test workflow and retains the `pack-tests` required-check gate.
+- `release.yml` runs when `package.json` changes on `main` and calls the shared tag-and-release workflow.
+- `ci-gate.yml` and `review-thread-resolver.yml` remain thin callers for organization-level checks.
 
 ## Caller workflows in this repo
 
 | File | Trigger | Calls |
 | --- | --- | --- |
-| `workflows/test.yml` | PR + push to main (paths-filtered) | `cribl-pack-test.yml` (`jpe-cribl/.github`) |
-| `workflows/release.yml` | push to main + PR; semver tag push | `_release.yml` (`JacobPEvans/.github`) and `cribl-pack-release.yml` (`jpe-cribl/.github`) |
+| `workflows/test.yml` | PR + push to main | `cribl-pack-test.yml` (`jpe-cribl/.github`) |
+| `workflows/release.yml` | package version change on main | `cribl-pack-tag.yml` (`jpe-cribl/.github`) |
+| `workflows/ci-gate.yml` | PR opened, synchronized, or reopened | `_ci-gate.yml` (`JacobPEvans/.github`) |
+| `workflows/review-thread-resolver.yml` | PR synchronized or review submitted | `review-thread-resolver.yml` (`JacobPEvans/.github-ai`) |
 
 ## Updating shared workflow inputs
 
@@ -36,5 +32,5 @@ Per [`SECURITY.md`](https://github.com/JacobPEvans/.github/blob/main/SECURITY.md
 
 - Trusted (`actions/*`, `pnpm/action-setup`):
   semver tag pins (`@v4`, etc.)
-- Untrusted (everything else): SHA pins. Renovate (per the org's
+- Untrusted (everything else): SHA pins. Renovate (per its
   `renovate.json`) auto-converts version tags to SHA on first run.

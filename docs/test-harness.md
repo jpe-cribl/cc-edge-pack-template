@@ -1,61 +1,35 @@
 # Test harness
 
-Vitest-based, lives entirely in `tests/`. Auto-discovers fixtures by filesystem
-convention — no TypeScript edits needed to add tests.
+The shared Vitest harness lives in
+[`jpe-cribl/.github/harness/`](https://github.com/jpe-cribl/.github/tree/v0/harness).
+The reusable [test workflow](https://github.com/jpe-cribl/.github/blob/v0/.github/workflows/cribl-pack-test.yml)
+validates pack structure and runs the harness against configured Cribl versions.
 
-## What gets tested
-
-| Suite | What it asserts |
-| --- | --- |
-| `routes.test.ts` (structure) | route.yml exists; every route names a real pipeline; routes use `output: __group`; no falsy filter; no pipeline named `main` |
-| `routes.test.ts` (dynamic flow) | Per route: a synthetic event matching its filter triggers the named pipeline and isn't dropped (uses live Cribl) |
-| `pipelines.test.ts` | Per fixture: non-empty output; partial match against `<case>.expected.json` if present; required fields unless `.skip-required-fields` |
-| `tarball-parity.test.ts` | `PACK_ROOT_ENTRIES` (tests/cribl-client.ts) matches `INCLUDE=` in shared `build-crbl.sh`; no release ships an untested tarball |
-| `harness-teeth.test.ts` | Meta-tests: every assertion helper above actually throws on its target failure mode. Pure unit-level; no Cribl required. |
-
-Adding a new assertion helper? Add a matching case to `harness-teeth.test.ts`
-in the same PR — the `it()` names there are the source of truth for what each
-guard catches.
+Pack repositories keep test-specific files in `tests/fixtures/**`. Add a fixture
+to create cases; remove it to stop running those cases. The shared harness
+discovers fixtures by filesystem convention.
 
 ## Fixture convention
 
 ```text
 tests/fixtures/<pipeline-name>/<case>.json           # input event(s)
 tests/fixtures/<pipeline-name>/<case>.expected.json  # optional partial-match expected output
-tests/fixtures/.skip-required-fields                 # optional org-wide opt-out marker
+tests/fixtures/.skip-required-fields                 # optional opt-out marker
 ```
-
-The generic `pipelines.test.ts` auto-discovers and parametrizes one Vitest case
-per `<case>.json`. Add a fixture → tests run automatically. Remove a fixture →
-tests stop running. No code changes.
 
 ## Cribl version matrix
 
-This template passes `cribl_versions: '[{"version":"4.20.4","required":true}]'` to the shared
-`cribl-pack-test.yml` workflow in `jpe-cribl/.github`, so its pack tests run on
-Cribl 4.20.4 only. The shared workflow keeps the matrix mechanism and posts its
-usual per-version status check (`Test pack pipelines (Cribl <version>)`).
+This template passes `cribl_versions: '[{"version":"4.20.4","required":true}]'` to the shared test workflow. It runs required pack tests on Cribl 4.20.4.
 
-## Required-fields assertion
+## Required fields
 
-Edge packs are expected to set `sourcetype` and `index` (typically via an Eval
-function in the pipeline). Stream packs set `host`, `source`, `_time`. The
-assertion fires unconditionally on every pipeline test unless you opt out by
-creating an empty `tests/fixtures/.skip-required-fields` file (use this for
-pass-through packs whose downstream sets these fields).
+The shared harness checks required fields for Edge and Stream packs: `sourcetype`
+and `index` for Edge, and `host`, `source`, and `_time` for Stream. A
+pass-through pack can opt out by adding an empty
+`tests/fixtures/.skip-required-fields` file.
 
-## CriblClient API surface
+## Local execution
 
-`tests/cribl-client.ts` wraps the Cribl management API. Reference:
-
-| Method | Purpose |
-| --- | --- |
-| `waitUntilReady()` | Block until `/health` returns 200 |
-| `installPack(tarball, expectedId?)` | Upload `.crbl` + poll until pack registers |
-| `deletePack(packId)` | Remove pack |
-| `saveSample(name, events)` / `deleteSample(id)` | Sample lifecycle |
-| `runPipeline(pipeline, sampleId, {pack})` | Execute via `/preview` (mode `pipe`); returns output events |
-| `runRouteFlow(sampleId, events, {pack})` | Local route-matcher fallback (Cribl has no `mode:route`): finds the route in `route.yml`, runs its pipeline |
-| `assertRequiredFields(events, packType?)` | Assert canonical fields per pack type |
-| `startCapture(filter, ...)` / `readCapture(id, ...)` | Live capture primitives (reserved for future integration tests) |
-| `createPackTarball(packRoot)` (static) | Build `.crbl` from on-disk pack contents |
+`make install` clones or reuses `jpe-cribl/.github` at `v0` under `.gh-shared/`
+and installs the harness dependencies. `make test` runs Vitest with `PACK_DIR`
+set to the pack repository.

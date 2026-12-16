@@ -3,17 +3,28 @@ SHELL := /bin/bash
 PACK_NAME := $(shell jq -r '.name // "unknown-pack"' package.json 2>/dev/null)
 PACK_VERSION := $(shell jq -r '.version // "0.0.0"' package.json 2>/dev/null)
 CRBL_FILE := $(PACK_NAME)-$(PACK_VERSION).crbl
+SHARED_REPO := https://github.com/jpe-cribl/.github.git
+SHARED_DIR := .gh-shared
+HARNESS_DIR := $(SHARED_DIR)/harness
 
-.PHONY: help install build docker-up docker-down test typecheck lint format validate clean
+.PHONY: help install build docker-up docker-down shared-harness test typecheck lint format validate clean
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
 		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
-install: ## Install Node test dependencies (pnpm)
-	cd tests && pnpm install
+shared-harness: ## Clone or reuse the shared harness at tag v0
+	@if [ -d "$(SHARED_DIR)/.git" ]; then \
+		git -C "$(SHARED_DIR)" fetch --depth 1 origin tag v0 && \
+		git -C "$(SHARED_DIR)" checkout --detach FETCH_HEAD; \
+	else \
+		git clone --depth 1 --branch v0 "$(SHARED_REPO)" "$(SHARED_DIR)"; \
+	fi
 
-build: ## Build .crbl artifact (mirrors what release.yml does in CI)
+install: shared-harness ## Install shared test harness dependencies (pnpm)
+	cd "$(HARNESS_DIR)" && pnpm install
+
+build: ## Build .crbl artifact (mirrors the shared release workflow)
 	@INCLUDE="data default package.json README.md"; \
 	[[ -f LICENSE ]] && INCLUDE="$$INCLUDE LICENSE"; \
 	tar -czf "$(CRBL_FILE)" $$INCLUDE
@@ -33,20 +44,20 @@ docker-up: ## Start cribl/cribl Docker container (Stream supports both Edge and 
 	docker compose logs cribl; \
 	exit 1
 
-docker-down: ## Stop and remove the Docker container
+docker-down: ## Stop and remove the container
 	docker compose down -v
 
-test: ## Run Vitest test suite (requires Docker; run 'make docker-up' first)
-	cd tests && pnpm run test
+test: install ## Run shared Vitest harness (requires Docker; run 'make docker-up' first)
+	cd "$(HARNESS_DIR)" && PACK_DIR="$(CURDIR)" pnpm exec vitest run
 
-typecheck: ## Type-check TypeScript
-	cd tests && pnpm run typecheck
+typecheck: install ## Type-check the shared harness
+	cd "$(HARNESS_DIR)" && pnpm run typecheck
 
-lint: ## Lint with Biome (lint + format check)
-	cd tests && pnpm run lint
+lint: install ## Lint the shared harness with Biome
+	cd "$(HARNESS_DIR)" && pnpm run lint
 
-format: ## Auto-format with Biome
-	cd tests && pnpm run format
+format: install ## Format the shared harness with Biome
+	cd "$(HARNESS_DIR)" && pnpm run format
 
 validate: build ## Build pack and remind to run the structural pack validator
 	@echo ""
@@ -54,7 +65,7 @@ validate: build ## Build pack and remind to run the structural pack validator
 	@echo ""
 	@echo "Run your structural pack validator against $(CRBL_FILE) before opening a PR."
 
-clean: ## Remove build artifacts, node_modules, and stop Docker
+clean: ## Remove build artifacts, harness dependencies, and stop Docker
 	rm -f *.crbl
-	rm -rf tests/node_modules tests/dist
+	rm -rf "$(HARNESS_DIR)/node_modules" "$(HARNESS_DIR)/dist"
 	-docker compose down -v 2>/dev/null
