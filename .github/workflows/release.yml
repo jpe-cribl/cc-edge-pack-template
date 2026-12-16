@@ -1,29 +1,68 @@
 name: Release
+run-name: Release ${{ github.ref_name }}
 
 on:
   push:
-    branches: [main]
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
-      - 'v[0-9]+.[0-9]+.[0-9]+-[RT]C[0-9]+'
-  pull_request:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      previous_tag:
+        description: Previous version tag for release notes
+        required: false
+        type: string
 
 permissions: {}
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  release:
-    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
-    uses: JacobPEvans/.github/.github/workflows/_release.yml@v1
-    secrets:
-      GH_ACTION_RELEASE_PLEASE_PRIVATE_KEY: ${{ secrets.GH_ACTION_RELEASE_PLEASE_PRIVATE_KEY }}
+  draft:
+    if: startsWith(github.ref, 'refs/tags/v') && github.event.repository.is_template == false
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-      pull-requests: write
-      statuses: write
-      checks: read
+    outputs:
+      published: ${{ steps.create.outputs.published }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
-  pack-release:
-    if: github.ref_type == 'tag' && github.event.repository.is_template == false
+      - name: Create or reuse draft release
+        id: create
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_TAG: ${{ inputs.previous_tag }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: bash scripts/create-draft-release.sh
+
+  pack:
+    needs: draft
+    if: needs.draft.outputs.published != 'true'
     permissions:
       contents: write
     uses: jpe-cribl/.github/.github/workflows/cribl-pack-release.yml@v0
+    with:
+      tag: ${{ github.ref_name }}
+
+  publish:
+    needs: [draft, pack]
+    if: always() && needs.draft.result == 'success' && (needs.pack.result == 'success' || needs.pack.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Publish release and update latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          ALREADY_PUBLISHED: ${{ needs.draft.outputs.published }}
+        run: bash scripts/publish-release.sh

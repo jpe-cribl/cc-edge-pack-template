@@ -10,7 +10,7 @@ Makefile that wraps the common day-to-day commands.
   a live Cribl container (auto-discovered fixtures, no test code edits to add cases)
 - **CI** — reusable GitHub Actions workflows for validate + test + release
 - **Lint/format** — Biome with pre-commit hook (lefthook)
-- **Release** — release-please-driven version bumps + `.crbl` artifact upload
+- **Release** — package version bumps trigger `.crbl` builds, GitHub Releases, and a rolling `latest` tag
 
 ## Installation
 
@@ -61,8 +61,12 @@ picks it up automatically — no code changes required.
 
 ## Releases
 
-Don't tag versions manually. release-please opens a PR with the computed
-version bump on every push to `main`; merge that PR to publish a release. See
+Change `version` in `package.json` in a normal PR, then merge it to `main`.
+The tag-release workflow creates the version tag and starts Release. Release
+creates a draft, calls the shared pack-release workflow to build and attach the
+`.crbl`, publishes the release, and moves `latest` to the newest non-staging
+version tag. Cribl uses `latest` for **Import from Git**. Major versions are
+bumped only by a human maintainer. Never create tags by hand. See
 [`docs/release-process.md`](docs/release-process.md).
 
 ## Documentation
@@ -72,7 +76,7 @@ version bump on every push to `main`; merge that PR to publish a release. See
 | [`docs/development.md`](docs/development.md) | Local dev setup, Make targets, optional Nix shell |
 | [`docs/test-harness.md`](docs/test-harness.md) | What gets tested, fixture conventions, Cribl version matrix |
 | [`docs/file-boundary.md`](docs/file-boundary.md) | Generic vs pack-specific files (sync rules) |
-| [`docs/release-process.md`](docs/release-process.md) | release-please flow, version bump rules |
+| [`docs/release-process.md`](docs/release-process.md) | Version bump release flow |
 | [`docs/validator-rules.md`](docs/validator-rules.md) | Pack-structure validation rules + how they're enforced |
 | [`.github/README.md`](.github/README.md) | Reusable workflows reference |
 
