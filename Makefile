@@ -21,7 +21,8 @@ shared-harness: ## Clone or reuse the shared harness at tag v0
 		git clone --depth 1 --branch v0 "$(SHARED_REPO)" "$(SHARED_DIR)"; \
 	fi
 
-install: shared-harness ## Install shared test harness dependencies (pnpm)
+install: shared-harness ## Install shared harness dependencies and pre-commit hook
+	lefthook install
 	cd "$(HARNESS_DIR)" && pnpm install
 
 build: ## Build .crbl artifact (mirrors the shared release workflow)

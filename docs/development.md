@@ -24,10 +24,12 @@ corepack enable pnpm
 ```sh
 git clone https://github.com/<owner>/cc-edge-<pack>-io.git
 cd cc-edge-<pack>-io
-make install            # clone/reuse shared harness at .gh-shared and install dependencies
+nix develop -c make install # install the shared harness dependencies and pre-commit hook
 ```
 
-`make install` obtains the shared harness from `jpe-cribl/.github` at tag `v0` and installs its dependencies in `.gh-shared/harness/`.
+`make install` obtains the shared harness from `jpe-cribl/.github` at tag `v0`, installs its dependencies in
+`.gh-shared/harness/`, and registers the staged-file Biome check. Run it in the repo's Nix dev shell, which
+provides Lefthook and Biome. Use `nix develop -c make install` or run `direnv allow` first.
 
 ## Iterating
 
@@ -41,7 +43,7 @@ make docker-down        # stop cribl
 make clean              # purge harness dependencies and .crbl artifacts, stop container
 ```
 
-## Optional: Nix devShell
+## Nix devShell
 
 If you use Nix, the org's TypeScript devShell pins the toolchain so it is identical across machines:
 
@@ -55,4 +57,4 @@ Or via direnv:
 direnv allow            # uses flake.nix at the repo root
 ```
 
-The standard Node and pnpm setup works without Nix.
+Node and pnpm can be installed separately, but `make install` needs the repo's Nix dev shell for Lefthook and Biome.
