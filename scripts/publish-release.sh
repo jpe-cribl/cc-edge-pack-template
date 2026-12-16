@@ -10,5 +10,3 @@ else
   gh release edit "$RELEASE_TAG" --draft=false
   printf 'Published release %s.\n' "$RELEASE_TAG"
 fi
-
-bash scripts/move-latest-tag.sh
