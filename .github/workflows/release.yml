@@ -1,68 +1,14 @@
 name: Release
-run-name: Release ${{ github.ref_name }}
 
 on:
   push:
-    tags:
-      - 'v*'
-  workflow_dispatch:
-    inputs:
-      previous_tag:
-        description: Previous version tag for release notes
-        required: false
-        type: string
+    branches: [main]
+    paths: [package.json]
 
 permissions: {}
 
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  draft:
-    if: startsWith(github.ref, 'refs/tags/v') && github.event.repository.is_template == false
-    runs-on: ubuntu-latest
+  release:
+    uses: jpe-cribl/.github/.github/workflows/cribl-pack-tag.yml@v0
     permissions:
       contents: write
-    outputs:
-      published: ${{ steps.create.outputs.published }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Create or reuse draft release
-        id: create
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PREVIOUS_TAG: ${{ inputs.previous_tag }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: bash scripts/create-draft-release.sh
-
-  pack:
-    needs: draft
-    if: needs.draft.outputs.published != 'true'
-    permissions:
-      contents: write
-    uses: jpe-cribl/.github/.github/workflows/cribl-pack-release.yml@v0
-    with:
-      tag: ${{ github.ref_name }}
-
-  publish:
-    needs: [draft, pack]
-    if: always() && needs.draft.result == 'success' && (needs.pack.result == 'success' || needs.pack.result == 'skipped')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Publish release and update latest
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
-          ALREADY_PUBLISHED: ${{ needs.draft.outputs.published }}
-        run: bash scripts/publish-release.sh
