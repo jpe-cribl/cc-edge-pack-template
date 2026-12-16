@@ -14,6 +14,7 @@ Keep template-managed tooling and workflows consistent across packs. Propose gen
 - `Makefile` and `docker-compose.yml`
 - `.github/workflows/test.yml` (caller; only `pack_type:` changes per pack)
 - `.github/workflows/release.yml` (thin caller for the shared release flow)
+- `.claude/settings.json` (imports the Cribl rules plugin)
 
 If you need to change one of these files in a pack repository, make the change in this template first or express pack-specific behavior as fixture data.
 
