@@ -15,7 +15,7 @@ help: ## Show this help
 
 shared-harness: ## Clone or reuse the shared harness at tag v0
 	@if [ -d "$(SHARED_DIR)/.git" ]; then \
-		git -C "$(SHARED_DIR)" fetch --depth 1 origin tag v0 && \
+		git -C "$(SHARED_DIR)" fetch --depth 1 --force origin tag v0 && \
 		git -C "$(SHARED_DIR)" checkout --detach FETCH_HEAD; \
 	else \
 		git clone --depth 1 --branch v0 "$(SHARED_REPO)" "$(SHARED_DIR)"; \
