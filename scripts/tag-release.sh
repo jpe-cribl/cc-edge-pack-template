@@ -6,9 +6,9 @@ set -euo pipefail
 : "${GH_TOKEN:?GH_TOKEN must be set for GitHub release workflow dispatch}"
 
 VERSION=$(node -p "require('./package.json').version")
-VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
+VERSION_PATTERN='^[0-9]+\.[0-9]+\.[0-9]+(-(RC|TC)[0-9]+)?$'
 if [[ ! "$VERSION" =~ $VERSION_PATTERN ]]; then
-  printf '::error::package.json version %s is not MAJOR.MINOR.PATCH[-SUFFIX]; not tagging.\n' "$VERSION"
+  printf '::error::package.json version %s is not MAJOR.MINOR.PATCH[-RCn|-TCn]; not tagging.\n' "$VERSION"
   exit 1
 fi
 

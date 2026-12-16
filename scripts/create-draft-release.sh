@@ -16,7 +16,7 @@ if RELEASE_IS_DRAFT=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraf
   fi
 else
   COMMAND=(release create "$RELEASE_TAG" --draft --verify-tag --generate-notes)
-  if [[ "$RELEASE_TAG" == *-* ]]; then
+  if [[ "$RELEASE_TAG" =~ -(RC|TC)[0-9]+$ ]]; then
     COMMAND+=(--prerelease)
   fi
   if [[ -n "${PREVIOUS_TAG:-}" ]]; then
