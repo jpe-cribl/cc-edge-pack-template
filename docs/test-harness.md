@@ -31,13 +31,10 @@ tests stop running. No code changes.
 
 ## Cribl version matrix
 
-Default: `latest` plus the last patches of the previous two minors (N / N-1 /
-N-2). `latest` is required; older legs are best-effort. Shape lives in the
-`cribl_versions` input default in the shared `cribl-pack-test.yml` workflow
-in `jpe-cribl/.github`; edit the JSON there to bump, add, or remove versions.
-Each leg posts its own status check (`Test pack pipelines (Cribl <version>)`) so branch protection
-can require `latest` specifically. When `latest` rolls over to a new minor,
-bump both older entries forward one.
+This template passes `cribl_versions: '[{"version":"4.20.4","required":true}]'` to the shared
+`cribl-pack-test.yml` workflow in `jpe-cribl/.github`, so its pack tests run on
+Cribl 4.20.4 only. The shared workflow keeps the matrix mechanism and posts its
+usual per-version status check (`Test pack pipelines (Cribl <version>)`).
 
 ## Required-fields assertion
 
