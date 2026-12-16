@@ -18,7 +18,7 @@ repos:
     rev: v6.0.0
     hooks:
       - id: check-yaml
-        # tests/pnpm-lock.yaml is a multi-document pnpm lockfile; still parsed in full.
+        # The shared harness lockfile is multi-document; still parsed in full.
         args: [--allow-multiple-documents]
       - id: check-toml
       - id: check-json
