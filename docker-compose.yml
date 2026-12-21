@@ -7,7 +7,7 @@
 #   https://github.com/criblpacks/cribl-palo-alto-networks/blob/main/test/docker-compose.yml
 services:
   cribl:
-    image: cribl/cribl:${CRIBL_VERSION:-4.20.4}
+    image: cribl/cribl:${CRIBL_VERSION:-latest}
     container_name: cribl-test
     ports:
       - "9000:9000"      # Stream UI/API
