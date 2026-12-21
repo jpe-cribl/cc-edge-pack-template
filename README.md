@@ -25,8 +25,8 @@ make install            # clones/reuses the shared harness at .gh-shared and ins
 ```
 
 Org-repo creation needs a token with `Administration: Read & write` on the
-target org (standard user PATs typically can't). `make install` needs Node.js
-22.12+ in the 22.x line, 24.x, or 26+, plus pnpm matching the shared harness.
+target org (standard user PATs typically can't). `make install` needs the Node.js
+and pnpm versions that the [shared harness](https://github.com/jpe-cribl/.github/blob/main/harness/package.json) names.
 Docker is only needed for `make test`. See
 [`docs/development.md`](docs/development.md) for the dev shell.
 
