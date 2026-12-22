@@ -19,7 +19,8 @@ tests/fixtures/.skip-required-fields                 # optional opt-out marker
 
 ## Cribl version matrix
 
-This template passes `cribl_versions: '[{"version":"4.20.4","required":true}]'` to the shared test workflow. It runs required pack tests on Cribl 4.20.4.
+The [shared test workflow](https://github.com/jpe-cribl/.github) chooses the
+Cribl versions at run time. The template sets none.
 
 ## Required fields
 

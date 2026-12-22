@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- Node.js 22.12+ in the 22.x line, 24.x, or 26+ (required by the shared Vitest harness)
-- pnpm matching the shared harness `packageManager` field
+- Node.js and pnpm: the versions in the `engines` and `packageManager` fields of
+  the [shared harness](https://github.com/jpe-cribl/.github/blob/main/harness/package.json)
 - Docker (for the local Cribl test container)
 
 Install Node and pnpm via your package manager of choice. Common paths:
